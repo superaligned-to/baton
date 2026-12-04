@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 - 2026-12-04
+
+- List a branch target only once in the `next` array when both outcomes lead to the same tool.
+- Reject comments during lint and replace the TypeScript suppression directives with type assertions.
+- Remove the logo and workflow illustration. The README no longer needs images from GitHub.
+
 ## 0.2.0 - 2026-10-28
 
 - Add challenges. `challenge()` locks a tool until the agent calls a tool, completes a flow, or an application check passes. Attach one to a step with `withChallenge()`, or wrap any handler with `.func()`.

@@ -1,6 +1,6 @@
 {
   "name": "@superaligned/baton",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Enforce tool dependencies with signed proofs around your existing TypeScript handlers.",
   "keywords": [
     "mcp",
@@ -42,7 +42,8 @@
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "typecheck": "tsc",
-    "lint": "pnpm lint:code && pnpm lint:md",
+    "lint": "pnpm lint:comments && pnpm lint:code && pnpm lint:md",
+    "lint:comments": "node scripts/check-comments.mjs",
     "lint:code": "biome check .",
     "lint:md": "markdownlint-cli2 \"**/*.md\"",
     "fix": "biome check --write .",
@@ -56,7 +57,9 @@
     "@modelcontextprotocol/sdk": "1.32.1",
     "@types/node": "24.19.2",
     "@vitest/coverage-v8": "5.0.5",
+    "jsonc-parser": "3.3.1",
     "markdownlint-cli2": "0.23.3",
+    "rolldown": "1.2.15",
     "typescript": "7.0.2",
     "vitest": "5.0.5",
     "yaml": "2.9.1",

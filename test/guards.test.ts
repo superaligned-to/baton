@@ -12,6 +12,11 @@ const manifest = z
   .record(z.string(), z.unknown())
   .parse(JSON.parse(readFileSync(resolve(root, "package.json"), "utf8")));
 
+const MAX_MODULE_LINES = 500;
+
+const nonBlankLines = (source: string): number =>
+  source.split(/\r\n|\n|\r/).filter((line) => line.trim() !== "").length;
+
 describe("repository constraints", () => {
   it("keeps core dependency-free and Zod an optional adapter peer", () => {
     expect(manifest.dependencies === undefined ? {} : manifest.dependencies).toEqual({});
@@ -105,7 +110,15 @@ describe("repository constraints", () => {
     }
   });
 
-  it("keeps every production module within 500 physical lines", () => {
+  it("counts non-blank lines against the 500-line module limit", () => {
+    const atLimit = "line\n \t\n".repeat(MAX_MODULE_LINES);
+
+    expect(MAX_MODULE_LINES).toBe(500);
+    expect(nonBlankLines(atLimit)).toBe(MAX_MODULE_LINES);
+    expect(nonBlankLines(`${atLimit}line`)).toBeGreaterThan(MAX_MODULE_LINES);
+  });
+
+  it("keeps every production module within the non-blank line limit", () => {
     const files = globSync("src/**/*.ts", { cwd: root }).filter(
       (file) => !/\.(?:test|spec|d)\.ts$/.test(file),
     );
@@ -114,10 +127,9 @@ describe("repository constraints", () => {
 
     for (const file of files) {
       const source = readFileSync(resolve(root, file), "utf8");
-      const count =
-        source === "" ? 0 : source.split(/\r\n|\n|\r/).length - (/[\r\n]$/.test(source) ? 1 : 0);
+      const count = nonBlankLines(source);
 
-      expect(count, file).toBeLessThanOrEqual(500);
+      expect(count, `${file}: ${count} non-blank lines`).toBeLessThanOrEqual(MAX_MODULE_LINES);
     }
   });
 

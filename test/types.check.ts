@@ -5,6 +5,7 @@ import type {
   ServerNotification,
   ServerRequest,
 } from "@modelcontextprotocol/sdk/types.js";
+import { expectTypeOf } from "vitest";
 import { z } from "zod";
 import { challenge, baton as plain, type TextResult } from "../src/index.ts";
 import { baton } from "../src/zod.ts";
@@ -24,125 +25,82 @@ const source = flow
   .schema({ doc: z.string() })
   .func(({ doc }) => reply({ doc, count: 1 }));
 
+const count = source.output((result) => {
+  expectTypeOf(result.structuredContent).not.toHaveProperty("missing");
+  return result.structuredContent.count;
+});
+expectTypeOf<() => Date>().not.toExtend<Parameters<typeof source.output<Date>>[0]>();
+
 const target = flow
-  .step("target", {
-    locked: true,
-    from: {
-      count: source.output((result) => result.structuredContent.count),
-    },
-  })
+  .step("target", { locked: true, from: { count } })
   .description("Use the count")
   .schema({ count: z.number() })
   .func(async ({ count }) => reply({ doubled: count * 2 }));
 
-// @ts-expect-error
-source.output((result) => result.structuredContent.missing);
+const countShape = { count: z.number() };
+const doc = source.output((result) => result.structuredContent.doc);
+const badField = flow.step("bad-field", { from: { missing: count } });
+const badType = flow.step("bad-type", { from: { count: doc } });
 
-// @ts-expect-error
-source.output(() => new Date());
+expectTypeOf(countShape).not.toExtend<Parameters<typeof badField.schema<typeof countShape>>[0]>();
+expectTypeOf(countShape).not.toExtend<Parameters<typeof badType.schema<typeof countShape>>[0]>();
 
-flow
-  .step("bad-field", {
-    from: { missing: source.output((result) => result.structuredContent.count) },
-  })
-  // @ts-expect-error
-  .schema({ count: z.number() });
+const numeric = flow.step("bad-handler").description("Numeric input").schema(countShape);
+const stringHandler = ({ count }: { count: string }) => reply({ count });
+expectTypeOf(stringHandler).not.toExtend<Parameters<typeof numeric.func>[0]>();
 
-flow
-  .step("bad-type", { from: { count: source.output((result) => result.structuredContent.doc) } })
-  // @ts-expect-error
-  .schema({ count: z.number() });
+expectTypeOf(flow.step("no-schema").description("Needs schema").func).toBeNever();
+expectTypeOf(flow.step("no-description").schema({}).func).toBeNever();
 
-flow
-  .step("bad-handler")
-  .description("Numeric input")
-  .schema({ count: z.number() })
-  // @ts-expect-error
-  .func(({ count }: { count: string }) => reply({ count }));
-
-flow
-  .step("no-schema")
-  .description("Needs schema")
-  // @ts-expect-error
-  .func(() => reply({}));
-
-flow
-  .step("no-description")
-  .schema({})
-  // @ts-expect-error
-  .func(() => reply({}));
-
-flow
+const bind = () => reply({});
+const locked = flow
   .step("no-dependency", { locked: true })
   .description("Needs a prerequisite")
-  .schema({})
-  // @ts-expect-error
-  .func(() => reply({}));
-
-flow
+  .schema({});
+const emptyFrom = flow
   .step("empty-from", { locked: true, from: {} })
-  .description("Needs a prerequisite")
-  .schema({})
-  // @ts-expect-error
-  .func(() => reply({}));
-
-flow
-  .step("manual-token")
-  // @ts-expect-error
-  .schema({ proof_token: z.string() });
-
-// @ts-expect-error
-flow.step("typo", { locked: true, lockd: true });
-
-// @ts-expect-error
-flow.step("bad-ttl", { ttl: "300" });
-
+  .description("Empty links")
+  .schema({});
 const dynamic: { locked: boolean } = { locked: Math.random() > 0.5 };
+const maybeLocked = flow.step("dynamic", dynamic).description("Possibly locked").schema({});
 
-flow
-  .step("dynamic", dynamic)
-  .description("Possibly locked")
-  .schema({})
-  // @ts-expect-error
-  .func(() => reply({}));
+expectTypeOf(bind).not.toExtend<Parameters<typeof locked.func>[0]>();
+expectTypeOf(bind).not.toExtend<Parameters<typeof emptyFrom.func>[0]>();
+expectTypeOf(bind).not.toExtend<Parameters<typeof maybeLocked.func>[0]>();
 
-// @ts-expect-error
-flow.step("bad-ref").dependsOn("source");
+const manual = flow.step("manual-token");
+const tokenShape = { proof_token: z.string() };
+expectTypeOf(tokenShape).not.toExtend<Parameters<typeof manual.schema<typeof tokenShape>>[0]>();
 
-// @ts-expect-error
-flow.step("empty-ref").dependsOn();
-
-// @ts-expect-error
-target.dependsOn(source);
+const typo = { locked: true, lockd: true } as const;
+expectTypeOf<["typo", typeof typo]>().not.toExtend<
+  Parameters<typeof flow.step<"typo", typeof typo>>
+>();
+expectTypeOf<{ ttl: "300" }>().not.toExtend<Parameters<typeof flow.step>[1]>();
 
 const unfinished = flow.step("unfinished");
-
-// @ts-expect-error
-flow.step("bad-unfinished").dependsOn(unfinished);
+type Dependencies = Parameters<typeof unfinished.dependsOn>;
+expectTypeOf<["source"]>().not.toExtend<Dependencies>();
+expectTypeOf<[]>().not.toExtend<Dependencies>();
+expectTypeOf<[typeof unfinished]>().not.toExtend<Dependencies>();
+expectTypeOf(target).not.toHaveProperty("dependsOn");
 
 const other = baton({ name: "other", secret, mcp: true });
-
 const unrelated = other
   .step("unrelated")
   .description("Other flow")
   .schema({})
   .func(() => reply({ count: 1 }));
 
-// @ts-expect-error
-flow.step("wrong-flow").dependsOn(unrelated);
-
-flow.step("wrong-output-flow", {
-  // @ts-expect-error
-  from: { count: unrelated.output((result) => result.structuredContent.count) },
-});
+expectTypeOf<[typeof unrelated]>().not.toExtend<Dependencies>();
+const wrongFlow = { from: { count: unrelated.output((result) => result.structuredContent.count) } };
+expectTypeOf(wrongFlow).not.toExtend<Parameters<typeof flow.step>[1]>();
 
 target.func({ count: 1 });
-
-// @ts-expect-error
-target.func({ proof_token: "example" });
-
-// @ts-expect-error
-target.func({ count: "one", proof_token: "example" });
+expectTypeOf<{ proof_token: string }>().not.toExtend<Parameters<typeof target.func>[0]>();
+expectTypeOf<{ count: string; proof_token: string }>().not.toExtend<
+  Parameters<typeof target.func>[0]
+>();
 
 const ordered = flow
   .step("ordered", { locked: true })
@@ -190,36 +148,18 @@ server.registerTool(
 );
 
 target.branch({
-  when: (result) => result.structuredContent.doubled > 0,
-  pass: ordered,
-  fail: source,
-});
-
-target.branch({
   when: (result) => {
-    // @ts-expect-error
-    return result.structuredContent.absent;
+    expectTypeOf(result.structuredContent).not.toHaveProperty("absent");
+    return result.structuredContent.doubled > 0;
   },
   pass: ordered,
   fail: source,
 });
 
-target.branch({
-  when: () => true,
-  // @ts-expect-error
-  pass: "ordered",
-  fail: source,
-});
-
-// @ts-expect-error
-target.branch({ when: () => true, pass: ordered });
-
-target.branch({
-  when: () => true,
-  // @ts-expect-error
-  pass: unrelated,
-  fail: source,
-});
+type Branch = Parameters<typeof target.branch>[0];
+expectTypeOf<"ordered">().not.toExtend<Branch["pass"]>();
+expectTypeOf<{ when: () => true; pass: typeof ordered }>().not.toExtend<Branch>();
+expectTypeOf(unrelated).not.toExtend<Branch["pass"]>();
 
 const core = plain({ name: "plain", secret });
 
@@ -235,46 +175,39 @@ const finish = core
   .description("Finish")
   .func((args: { count: number }) => args.count * 2);
 
-core
+const badInput = core
   .step("plain-bad-input", { from: { count: start.output((result) => result.doc) } })
-  .description("Wrong input")
-  // @ts-expect-error
-  .func((args: { count: number }) => args.count);
-
-core
+  .description("Wrong input");
+const missingInput = core
   .step("plain-missing-input", { from: { missing: start.output((result) => result.count) } })
-  .description("Missing input")
-  // @ts-expect-error
-  .func((args: { count: number }) => args.count);
+  .description("Missing input");
+const numericHandler = (args: { count: number }) => args.count;
+type CountArgs = Parameters<typeof numericHandler>[0];
 
-core
-  .step("plain-token")
-  .description("Reserved field")
-  // @ts-expect-error
-  .func((args: { proof_token: string }) => args.proof_token);
+expectTypeOf(numericHandler).not.toExtend<
+  Parameters<typeof badInput.func<CountArgs, number, []>>[0]
+>();
+expectTypeOf(numericHandler).not.toExtend<
+  Parameters<typeof missingInput.func<CountArgs, number, []>>[0]
+>();
+
+const plainToken = core.step("plain-token").description("Reserved field");
+const tokenHandler = (args: { proof_token: string }) => args.proof_token;
+expectTypeOf(tokenHandler).not.toExtend<
+  Parameters<typeof plainToken.func<{ proof_token: string }, string, []>>[0]
+>();
 
 const mcpCore = plain({ name: "mcp-core", secret, mcp: true });
-
-mcpCore
-  .step("bad-result")
-  .description("Needs an MCP result")
-  // @ts-expect-error
-  .func(() => "plain result");
-
-// @ts-expect-error
-plain({ name: "old-config", secret, subject: () => "doc" });
+const badResult = mcpCore.step("bad-result").description("Needs an MCP result");
+expectTypeOf<() => string>().not.toExtend<Parameters<typeof badResult.func>[0]>();
+expectTypeOf(plain).parameter(0).not.toHaveProperty("subject");
 
 async function inferredOutput() {
   const result = await target.func({ count: 1, proof_token: ["one", "two"] });
   const compatible: CallToolResult = result;
 
   if ("structuredContent" in result && result.structuredContent !== undefined) {
-    const doubled: number = result.structuredContent.doubled;
-    // @ts-expect-error
-    const wrong: string = result.structuredContent.doubled;
-
-    void wrong;
-    void doubled;
+    expectTypeOf(result.structuredContent.doubled).toBeNumber();
   }
 
   const plainResult = await finish.func({ count: 1, proof_token: "one" });
@@ -310,12 +243,9 @@ flow
 
 void readonlyRef;
 
-flow
-  .step("transformed-link", {
-    from: { count: source.output((result) => result.structuredContent.count) },
-  })
-  // @ts-expect-error
-  .schema({ count: z.string().transform(Number) });
+const transformed = flow.step("transformed-link", { from: { count } });
+const wireShape = { count: z.string().transform(Number) };
+expectTypeOf(wireShape).not.toExtend<Parameters<typeof transformed.schema<typeof wireShape>>[0]>();
 
 const sdkHandler = ({ doc }: { doc: string }): CallToolResult => reply({ doc });
 
@@ -347,8 +277,8 @@ const ctxLock = challenge({ name: "ctx-lock", description: "wait" }).check(
 
 ctxLock.func(async (_args: object, ctx: { agentId: string }) => ctx.agentId);
 
-// @ts-expect-error
-ctxLock.func(async (_args: object, ctx: { other: number }) => ctx.other);
+const wrongContext = async (_args: object, ctx: { other: number }) => ctx.other;
+expectTypeOf(ctxLock.func).not.toExtend<(handler: typeof wrongContext) => unknown>();
 
 const mcpLocked: Promise<CallToolResult | TextResult> = challenge({
   name: "mcp-lock",
@@ -364,8 +294,7 @@ const plainLocked: Promise<string> = challenge({ name: "plain-lock", description
 
 flow.step("challenged").withChallenge(proofLock).description("Locked step");
 
-// @ts-expect-error
-challenge({ name: "no-end" }).follow(flow);
+expectTypeOf<[typeof flow]>().not.toExtend<Parameters<typeof proofLock.follow>>();
 
 void proofGated;
 void mcpLocked;

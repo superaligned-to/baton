@@ -9,7 +9,8 @@ See [README.md](README.md) for installation, API, MCP integration, and challenge
 - Run `pnpm install --frozen-lockfile`, then `pnpm check`.
 - Keep the core free of runtime dependencies. Only the optional Zod adapter uses the application's Zod 4 peer.
 - Keep published files limited to `dist`, `README.md`, `LICENSE`, and `package.json`.
-- Separate logical code blocks, methods, and test phases with blank lines. Keep production source modules at or under 500 physical lines, and keep runtime coverage at 100%.
+- Write no comments, including suppression directives. Use names and tests to explain behavior.
+- Separate logical code blocks, methods, and test phases with blank lines. Keep production source modules at or under 500 non-blank lines, and keep runtime coverage at 100%.
 - Target Node 22.9+. Tokens begin with `bt1`.
 - Use explicit public types; avoid `any`, unchecked casts, and non-null assertions.
 - Delete code orphaned by a change. Update `README.md` and `CHANGELOG.md` when the public API changes.

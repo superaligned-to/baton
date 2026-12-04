@@ -112,21 +112,25 @@ export const createEngine = <const Name extends string>(
     return found.step;
   };
 
+  const graph = (): FlowGraph => {
+    if (records.size === 0) {
+      fail("define at least one step");
+    }
+
+    for (const step of records.values()) {
+      if (!step.bound) {
+        fail(`finish defining ${step.name} before calling tools`);
+      }
+    }
+
+    return snapshot();
+  };
+
   const seal = (): void => {
     if (!sealed) {
-      if (records.size === 0) {
-        fail("define at least one step");
-      }
-
-      for (const step of records.values()) {
-        if (!step.bound) {
-          fail(`finish defining ${step.name} before calling tools`);
-        }
-      }
-
       graphDigest = hash(
         JSON.stringify({
-          graph: snapshot(),
+          graph: graph(),
           selectors: [...records.values()].map((step) =>
             [...step.outputs].map(([id, selector]) => [step.name, id, String(selector)]),
           ),
@@ -432,12 +436,6 @@ export const createEngine = <const Name extends string>(
   };
 
   const status = async (args: ProofArguments): Promise<Status> => statusData(readMeta(args));
-
-  const graph = (): FlowGraph => {
-    seal();
-
-    return snapshot();
-  };
 
   const list = async (args: ProofArguments): Promise<FlowGraph> => {
     readMeta(args);

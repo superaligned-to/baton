@@ -4,7 +4,7 @@ Baton is a TypeScript library that stops an agent from calling tools out of orde
 
 ## Install
 
-Requires **Node 22.9+**. Available on [npm](https://www.npmjs.com/package/@superaligned/baton).
+Requires **Node 22+**. Available on [npm](https://www.npmjs.com/package/@superaligned/baton).
 
 ```sh
 npm install @superaligned/baton
@@ -18,7 +18,7 @@ export BATON_SECRET="$(openssl rand -base64 32)"
 
 ## Quick start
 
-Start with an existing `notes.md` file. The read handler returns a `proof_token`. The edit handler uses `from` to check that the requested path matches the one in the token. Neither handler needs MCP or Zod.
+Start with an existing `notes.md` file. After the read handler returns, Baton signs the path and includes a `proof_token` in the reply. Before calling the edit handler, Baton uses `from` to check that the requested path matches the signed path. Neither handler needs MCP or Zod.
 
 ```ts
 import { readFile, writeFile } from "node:fs/promises";
@@ -52,7 +52,7 @@ await edit({
 });
 ```
 
-Calling `edit` without proof, or with a different `doc`, throws `BatonError` before `writeFile` runs.
+Calling `edit` without proof, or with a different `doc`, rejects with `BatonError` before `writeFile` runs. The proof binds the path; it does not detect changes to the file between the read and the edit.
 
 ## Limits
 
@@ -65,6 +65,6 @@ See the [API reference](https://github.com/superaligned-to/baton/blob/main/docs/
 
 ## Versioning
 
-During `0.x`, breaking changes bump the minor version and compatible fixes bump the patch. From `1.0.0`, releases follow [SemVer](https://semver.org/). See [CHANGELOG.md](CHANGELOG.md).
+During `0.x`, breaking changes bump the minor version and compatible fixes bump the patch. From `1.0.0`, releases follow [SemVer](https://semver.org/). See [CHANGELOG.md](https://github.com/superaligned-to/baton/blob/main/CHANGELOG.md).
 
-[MIT license](LICENSE) · [Agent instructions](AGENTS.md) · [Docs index](llms.txt) · [Report a bug](https://github.com/superaligned-to/baton/issues)
+[MIT license](LICENSE) · [Agent instructions](https://github.com/superaligned-to/baton/blob/main/AGENTS.md) · [Docs index](https://github.com/superaligned-to/baton/blob/main/llms.txt) · [Report a bug](https://github.com/superaligned-to/baton/issues)

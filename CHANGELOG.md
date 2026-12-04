@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.3 - 2026-12-04
+
+- Listing workflows no longer prevents a workflow from adding more steps.
+- Support Node 22.0 and later. Test the packed core and optional Zod adapter on the minimum version.
+
 ## 0.2.2 - 2026-12-04
 
 - Shorten the README to the read-before-edit example and move the API reference to its own page.

@@ -25,3 +25,34 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      - if: matrix.node == '26.12.1'
+        run: npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP" . ./node_modules/zod
+      - uses: actions/upload-artifact@v4
+        if: matrix.node == '26.12.1'
+        with:
+          name: consumer-packages
+          path: ${{ runner.temp }}/*.tgz
+          if-no-files-found: error
+
+  consumer:
+    needs: check
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        node: [22.0.0, 24.22.1]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: consumer-packages
+          path: ${{ runner.temp }}/consumer
+      - run: |
+          cp test/consumer/*.mjs "$RUNNER_TEMP/consumer/"
+          cd "$RUNNER_TEMP/consumer"
+          npm install --offline --engine-strict --ignore-scripts ./superaligned-baton-*.tgz
+          node core.mjs
+          npm install --offline --engine-strict --ignore-scripts ./zod-*.tgz
+          node zod.mjs

@@ -197,6 +197,28 @@ describe("workflow catalog", () => {
     expect(diagram.content[0]?.text).toContain("flowchart LR");
   });
 
+  it("lets a workflow add steps after another tool lists the catalog", async () => {
+    const building = baton({ name: "building", secret });
+    const first = building
+      .step("first")
+      .description("First")
+      .func(() => true);
+    const host = zodBaton({ name: "host", secret, mcp: true });
+    const tool = host.metaTools().find((item) => item.name === "baton_workflows");
+
+    expect((await tool?.func({}))?.structuredContent?.workflows).toContainEqual({
+      name: "building",
+      entries: ["first"],
+      step_count: 1,
+    });
+    building
+      .step("second")
+      .dependsOn(first)
+      .description("Second")
+      .func(() => true);
+    expect(building.graph().steps.map((step) => step.tool)).toEqual(["first", "second"]);
+  });
+
   it("skips registered workflows that cannot produce a graph", () => {
     buildFlows();
     registerWorkflow({

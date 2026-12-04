@@ -11,7 +11,7 @@ See [README.md](README.md) for installation and the quick start. See the [API re
 - Keep published files limited to `dist`, `README.md`, `LICENSE`, and `package.json`.
 - Write no comments, including suppression directives. Use names and tests to explain behavior.
 - Separate logical code blocks, methods, and test phases with blank lines. Keep production source modules at or under 500 non-blank lines, and keep runtime coverage at 100%.
-- Target Node 22.9+. Tokens begin with `bt1`.
+- Target Node 22+. Tokens begin with `bt1`.
 - Use explicit public types; avoid `any`, unchecked casts, and non-null assertions.
 - Delete code orphaned by a change. Update `README.md` and `CHANGELOG.md` when the public API changes.
 - Keep application servers and tool registration intact; baton wraps handlers.

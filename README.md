@@ -1,17 +1,10 @@
-<h1 align="center">
-  <img src="https://raw.githubusercontent.com/superaligned-to/baton/main/.github/media/logo.png" alt="baton" width="120" height="120"><br>
-  baton
-</h1>
+# baton
 
 Give an agent a tool and sooner or later it will skip the steps before it. baton checks that those steps happened before your handler runs.
 
 - Require a read before an edit.
 - Require tests and review before a release.
 - Bind publishing to the exact artifact that passed its checks.
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/superaligned-to/baton/main/.github/media/graph.png" alt="A release graph: build_artifact leads to test_artifact and review_artifact, and both lead to publish_artifact." width="720">
-</p>
 
 `publish_artifact` refuses to run until both `test_artifact` and `review_artifact` have passed on the artifact `build_artifact` produced. Skip a step or swap in a different build, and the call is refused before your handler runs.
 

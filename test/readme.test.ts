@@ -7,24 +7,20 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 
 const base = "https://github.com/superaligned-to/baton/blob/main/";
 
-const raw = "https://raw.githubusercontent.com/superaligned-to/baton/main/";
-
 describe("documentation links", () => {
   it("keeps README, agent, and discovery links reachable", () => {
     for (const file of ["README.md", "AGENTS.md", "llms.txt"]) {
       const content = readFileSync(join(root, file), "utf8");
-      const links = [...content.matchAll(/\]\(([^)\s]+)\)|(?:src|srcset)="([^"]+)"/g)];
+      const links = content.matchAll(/\]\(([^)\s]+)\)/g);
 
       for (const match of links) {
-        const link = match[1] ?? match[2] ?? "";
+        const link = match[1] ?? "";
 
         const local = link.startsWith(base)
           ? link.slice(base.length)
-          : link.startsWith(raw)
-            ? link.slice(raw.length)
-            : link.includes("://") || link.startsWith("#")
-              ? undefined
-              : join(file, "..", link);
+          : link.includes("://") || link.startsWith("#")
+            ? undefined
+            : join(file, "..", link);
 
         if (local !== undefined) {
           expect(existsSync(join(root, local.split("#")[0] ?? "")), link).toBe(true);

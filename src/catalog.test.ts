@@ -72,6 +72,27 @@ describe("workflow catalog", () => {
     expect(graph.steps[0]?.branch).toBeNull();
   });
 
+  it("lists a shared branch target only once in the graph's next tools", () => {
+    const flow = baton({ name: "shared-target", secret });
+    const start = flow
+      .step("start")
+      .description("Start")
+      .func(() => true);
+
+    const finish = flow
+      .step("finish")
+      .dependsOn(start)
+      .description("Finish")
+      .func(() => "done");
+
+    start.branch({ when: (result) => result, pass: finish, fail: finish });
+
+    expect(catalog([flow]).graph(flow.name).steps[0]).toMatchObject({
+      next: ["finish"],
+      branch: { pass: "finish", fail: "finish" },
+    });
+  });
+
   it("renders JSON and Mermaid representations", () => {
     const flows = buildFlows();
     const workflows = catalog([flows.publish, flows.release], { name: "baton_docs_workflows" });

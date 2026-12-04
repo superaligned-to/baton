@@ -71,7 +71,7 @@ export const createGraph = (
       next:
         step.route === null
           ? children(step).map((child) => child.name)
-          : [step.route.pass.name, step.route.fail.name],
+          : [...new Set([step.route.pass.name, step.route.fail.name])],
       branch:
         step.route === null ? null : { pass: step.route.pass.name, fail: step.route.fail.name },
       inputs: Object.fromEntries(

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2 - 2026-12-04
+
+- Shorten the README to the read-before-edit example and move the API reference to its own page.
+
 ## 0.2.1 - 2026-12-04
 
 - List a branch target only once in the `next` array when both outcomes lead to the same tool.

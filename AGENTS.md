@@ -2,7 +2,7 @@
 
 baton is a TypeScript library for enforcing dependencies between existing tool handlers.
 
-See [README.md](README.md) for installation, API, MCP integration, and challenges.
+See [README.md](README.md) for installation and the quick start. See the [API reference](docs/reference.md) for MCP integration and challenges.
 
 ## Working on baton
 

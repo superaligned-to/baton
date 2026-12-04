@@ -1,6 +1,6 @@
 {
   "name": "@superaligned/baton",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Enforce tool dependencies with signed proofs around your existing TypeScript handlers.",
   "keywords": [
     "mcp",

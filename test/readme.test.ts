@@ -9,7 +9,7 @@ const base = "https://github.com/superaligned-to/baton/blob/main/";
 
 describe("documentation links", () => {
   it("keeps README, agent, and discovery links reachable", () => {
-    for (const file of ["README.md", "AGENTS.md", "llms.txt"]) {
+    for (const file of ["README.md", "docs/reference.md", "AGENTS.md", "llms.txt"]) {
       const content = readFileSync(join(root, file), "utf8");
       const links = content.matchAll(/\]\(([^)\s]+)\)/g);
 

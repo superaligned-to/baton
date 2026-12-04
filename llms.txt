@@ -3,10 +3,10 @@
 > Enforce tool dependencies around existing MCP tools and TypeScript handlers.
 
 - [README](https://github.com/superaligned-to/baton/blob/main/README.md): installation, quick start, and runtime checks
-- [API](https://github.com/superaligned-to/baton/blob/main/README.md#api): flow options, step options, output links, and branches
-- [MCP](https://github.com/superaligned-to/baton/blob/main/README.md#mcp): Zod 4 and JSON Schema integration, plus meta tools
-- [Challenges](https://github.com/superaligned-to/baton/blob/main/README.md#challenges): lock tools until the agent calls a tool, completes a flow, or a check passes
-- [Calling gated tools](https://github.com/superaligned-to/baton/blob/main/README.md#calling-gated-tools): proof tokens, refusals, and recovery
+- [API](https://github.com/superaligned-to/baton/blob/main/docs/reference.md#api): flow options, step options, output links, and branches
+- [MCP](https://github.com/superaligned-to/baton/blob/main/docs/reference.md#mcp): Zod 4 and JSON Schema integration, plus meta tools
+- [Challenges](https://github.com/superaligned-to/baton/blob/main/docs/reference.md#challenges): lock tools until the agent calls a tool, completes a flow, or a check passes
+- [Calling gated tools](https://github.com/superaligned-to/baton/blob/main/docs/reference.md#calling-gated-tools): proof tokens, refusals, and recovery
 - [Limits](https://github.com/superaligned-to/baton/blob/main/README.md#limits): replay, token visibility, and caller scoping
 - [Changelog](https://github.com/superaligned-to/baton/blob/main/CHANGELOG.md): release notes
 - [Agent instructions](https://github.com/superaligned-to/baton/blob/main/AGENTS.md): repository constraints

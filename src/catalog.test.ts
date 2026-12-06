@@ -126,6 +126,24 @@ describe("workflow catalog", () => {
     );
   });
 
+  it("keeps Mermaid node ids valid for dotted step names", () => {
+    const flow = baton({ name: "dotted", secret });
+    const first = flow
+      .step("a.one")
+      .description("One")
+      .func(() => ({}));
+
+    flow
+      .step("a.two")
+      .dependsOn(first)
+      .description("Two")
+      .func(() => ({}));
+
+    expect(catalog([flow]).describe({ workflow: "dotted", format: "mermaid" })).toContain(
+      "n_a__one --> n_a__two",
+    );
+  });
+
   it("returns text and structured content from the MCP tool", async () => {
     const flows = buildFlows();
     const tool = catalog([flows.publish, flows.release]).tool();

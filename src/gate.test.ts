@@ -473,8 +473,8 @@ describe("graph lifetime and JavaScript boundary checks", () => {
     expect(() => baton({ name, secret })).toThrow("names must contain");
   });
   it("rejects invalid namespace and duration configuration", () => {
-    expect(() => baton({ name: "ok", secret, namespace: "bad.name" })).toThrow(
-      "names must contain",
+    expect(() => baton({ name: "ok", secret, namespace: "bad name" })).toThrow(
+      "names must be dot-separated",
     );
 
     for (const grace of [-1, 0.5, Number.NaN]) {
@@ -679,6 +679,79 @@ describe("graph lifetime and JavaScript boundary checks", () => {
 
 describe("MCP result boundaries", () => {
   const result = (value: string) => ({ content: [{ type: "text" as const, text: value }] });
+  const structured = (reply: object): unknown => Reflect.get(reply, "structuredContent");
+
+  it.each(["", ".lead", "trail.", "a..b", "a b", "a>b", "a|b"])(
+    "rejects invalid step name %j",
+    (name) => {
+      const flow = baton({ name: "names", secret });
+
+      expect(() => flow.step(name)).toThrow("names must be dot-separated");
+    },
+  );
+  it("accepts dotted step names and carries them through proofs", async () => {
+    const flow = baton({ name: "dotted", secret, mcp: true, namespace: "bulk.v2" });
+
+    const capture = flow
+      .step("source.capture")
+      .description("Capture")
+      .func(() => result("captured"));
+
+    const review = flow
+      .step("source.review")
+      .dependsOn(capture)
+      .description("Review")
+      .func(() => result("reviewed"));
+
+    const first = await capture.func({});
+    const token = /proof_token: (\S+?)\\n/.exec(JSON.stringify(first))?.[1] ?? "";
+
+    expect(first.content).toContainEqual({
+      type: "text",
+      text: expect.stringContaining("Next: source.review"),
+    });
+    expect(structured(first)).toBeUndefined();
+    expect(await review.func({ proof_token: token })).toMatchObject({ content: expect.any(Array) });
+    expect(structured(await flow.status({ proof_token: token }))).toMatchObject({
+      next: [{ tool: "source.review" }],
+    });
+  });
+  it("mirrors the proof into structuredContent without touching other fields", async () => {
+    const flow = baton({ name: "mirror", secret, mcp: true });
+
+    const capture = flow
+      .step("source.capture")
+      .description("Capture")
+      .func(() => ({ content: [], structuredContent: { count: 1 } }));
+
+    flow
+      .step("source.review")
+      .dependsOn(capture)
+      .description("Review")
+      .func(() => result("reviewed"));
+
+    const reply = await capture.func({});
+    expect(structured(reply)).toEqual({
+      count: 1,
+      proof_token: expect.stringMatching(/^bt1\./),
+      next: [{ tool: "source.review", inputs: {} }],
+    });
+    expect(JSON.stringify(reply.content)).toContain(
+      `proof_token: ${(structured(reply) as { proof_token: string }).proof_token}`,
+    );
+  });
+  it("mirrors an empty next list when the flow is finished", async () => {
+    const flow = baton({ name: "finish", secret, mcp: true });
+
+    const only = flow
+      .step("only")
+      .description("Only")
+      .func(() => ({ content: [], structuredContent: { ok: true } }));
+
+    const reply = await only.func({});
+
+    expect(structured(reply)).toMatchObject({ ok: true, next: [] });
+  });
 
   it("preserves application error results and never certifies failed handlers", async () => {
     const flow = baton({ name: "errors", secret, mcp: true });

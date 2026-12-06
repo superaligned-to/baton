@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Accept dots in step and namespace names, such as `source.capture`. Flow names still cannot contain dots. Mermaid output replaces dots in node ids so diagrams stay valid.
+- In MCP mode, add `proof_token` and `next` to the handler's `structuredContent` when it returns one, so clients that read `structuredContent` see the proof. The text reply is unchanged.
+
 ## 0.2.3 - 2026-12-04
 
 - Listing workflows no longer prevents a workflow from adding more steps.

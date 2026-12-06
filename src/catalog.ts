@@ -69,8 +69,11 @@ const nodeShape = (graph: FlowGraph, step: FlowGraph["steps"][number]): string =
   return graph.entries.includes(step.tool) ? `(["${step.tool}"])` : `["${step.tool}"]`;
 };
 
+const safe = (tool: string): string => tool.replaceAll(".", "__");
+
 const renderOne = (graph: FlowGraph, group?: string): string[] => {
-  const id = (tool: string): string => (group === undefined ? `n_${tool}` : `${group}_${tool}`);
+  const id = (tool: string): string =>
+    group === undefined ? `n_${safe(tool)}` : `${group}_${safe(tool)}`;
   const lines = [group === undefined ? "flowchart LR" : `  subgraph ${group}["${graph.flow}"]`];
   const indent = group === undefined ? "  " : "    ";
 

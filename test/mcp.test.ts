@@ -196,7 +196,12 @@ describe("MCP wrapper", () => {
     });
 
     expect(deployed.isError).not.toBe(true);
-    expect(deployed.structuredContent).toEqual({ artifact: "a", deployed: true });
+    expect(deployed.structuredContent).toEqual({
+      artifact: "a",
+      deployed: true,
+      proof_token: token(deployed),
+      next: [],
+    });
     expect(messages(deployed)).toContain("This flow is finished.");
 
     const inspected = await client.callTool({
@@ -347,7 +352,11 @@ describe("linked schema normalization", () => {
       arguments: { id: "A", proof_token: token(normalized) },
     });
 
-    expect(accepted.structuredContent).toEqual({ id: "A" });
+    expect(accepted.structuredContent).toEqual({
+      id: "A",
+      proof_token: token(accepted),
+      next: [],
+    });
     expect(calls).toBe(1);
   });
 });

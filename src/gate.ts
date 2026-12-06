@@ -38,6 +38,14 @@ const validName = (value: string): void => {
   }
 };
 
+const validToolName = (value: string): void => {
+  if (typeof value !== "string" || !/^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$/.test(value)) {
+    fail(
+      "step and namespace names must be dot-separated letters, numbers, underscores, or hyphens",
+    );
+  }
+};
+
 const duration = (value: number, label: string, minimum = 1): number => {
   if (!Number.isSafeInteger(value) || value < minimum) {
     fail(`${label} must be an integer of at least ${minimum} seconds`);
@@ -53,7 +61,7 @@ export const createEngine = <const Name extends string>(
   validName(config.name);
 
   if (config.namespace !== undefined) {
-    validName(config.namespace);
+    validToolName(config.namespace);
   }
 
   const grace = duration(config.grace ?? 86400, "grace", 0);
@@ -284,7 +292,7 @@ export const createEngine = <const Name extends string>(
 
   const step = (name: string, options: RuntimeOptions = {}): RecordStep => {
     mutable();
-    validName(name);
+    validToolName(name);
 
     if (records.has(name)) {
       fail(`step ${name} is already declared; reuse its handle`);

@@ -136,15 +136,24 @@ const plainReply = <Result>(execution: Execution<Result>): Reply<Result> => {
   return { result: execution.result, proof_token: execution.proof_token, next: execution.next };
 };
 
-const append = <Result extends McpResult>(result: Result, message: string): McpReply<Result> => {
+const append = <Result extends McpResult>(
+  result: Result,
+  message: string,
+  mirror?: Record<string, unknown>,
+): McpReply<Result> => {
   if (typeof result !== "object" || result === null || !Array.isArray(result.content)) {
     throw new TypeError("baton: MCP handlers must return a result with a content array");
   }
 
   const { content, ...rest } = result;
+  const mirrored =
+    mirror !== undefined && rest.structuredContent !== undefined
+      ? { structuredContent: { ...rest.structuredContent, ...mirror } }
+      : {};
 
   return {
     ...rest,
+    ...mirrored,
     content: [...content, { type: "text", text: message }],
   };
 };
@@ -175,7 +184,10 @@ const mcpReply = <Result extends McpResult>(
       ? "This flow is finished."
       : `Next: ${execution.next.map((step) => `${step.tool} ${JSON.stringify(step.inputs)}`).join(" or ")}. Pass the proof_token.`;
 
-  return append(execution.result, `proof_token: ${execution.proof_token}\n${next}`);
+  return append(execution.result, `proof_token: ${execution.proof_token}\n${next}`, {
+    proof_token: execution.proof_token,
+    next: execution.next,
+  });
 };
 
 export const createPlainBinder = <Name extends string>(

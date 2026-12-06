@@ -9,7 +9,7 @@
 | `name` | Required | Flow identity carried in tokens |
 | `secret` | Required | HMAC key of at least 32 bytes |
 | `mcp` | `false` | Return MCP results and text refusals |
-| `namespace` | None | Prefix meta-tool names (`baton_<namespace>_*`) |
+| `namespace` | None | Prefix meta-tool names (`baton_<namespace>_*`). May contain dots |
 | `grace` | `86400`s | Refresh window after token expiry |
 
 Define all steps and branches before calling tools. Steps without prerequisites start a run; rerunning an earlier step clears downstream evidence. Parallel branches share a starting token and rejoin by passing a `proof_token` array.
@@ -28,7 +28,7 @@ Define all steps and branches before calling tools. Steps without prerequisites 
 
 ## MCP
 
-Set `mcp: true` to return MCP results with proof and `Next:` guidance. Use `@superaligned/baton` if your server owns its JSON Schemas (add an optional `proof_token: string | string[]` field and register `flow.status`, `flow.list`, `flow.refresh` manually), or `@superaligned/baton/zod` for automatic Zod 4 schema wiring and `flow.metaTools()`:
+Set `mcp: true` to return MCP results with proof and `Next:` guidance. When the handler result has `structuredContent`, Baton also adds `proof_token` and `next` to it. Step names may contain dots (`source.capture`); flow names may not. Use `@superaligned/baton` if your server owns its JSON Schemas (add an optional `proof_token: string | string[]` field and register `flow.status`, `flow.list`, `flow.refresh` manually), or `@superaligned/baton/zod` for automatic Zod 4 schema wiring and `flow.metaTools()`:
 
 ```ts
 import { writeFile } from "node:fs/promises";

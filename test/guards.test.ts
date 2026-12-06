@@ -13,6 +13,7 @@ const manifest = z
   .parse(JSON.parse(readFileSync(resolve(root, "package.json"), "utf8")));
 
 const MAX_MODULE_LINES = 500;
+const PACK_TIMEOUT_MS = 60_000;
 
 const nonBlankLines = (source: string): number =>
   source.split(/\r\n|\n|\r/).filter((line) => line.trim() !== "").length;
@@ -75,39 +76,43 @@ describe("repository constraints", () => {
     expect(output).toBe("");
   });
 
-  it("packs only compiled runtime files, declarations, and package metadata", () => {
-    const packed = z
-      .array(z.object({ files: z.array(z.object({ path: z.string() })) }))
-      .length(1)
-      .parse(
-        JSON.parse(
-          execFileSync("npm", ["pack", "--dry-run", "--ignore-scripts", "--json"], {
-            cwd: root,
-            encoding: "utf8",
-            stdio: ["ignore", "pipe", "pipe"],
-          }),
-        ),
+  it(
+    "packs only compiled runtime files, declarations, and package metadata",
+    () => {
+      const packed = z
+        .array(z.object({ files: z.array(z.object({ path: z.string() })) }))
+        .length(1)
+        .parse(
+          JSON.parse(
+            execFileSync("npm", ["pack", "--dry-run", "--ignore-scripts", "--json"], {
+              cwd: root,
+              encoding: "utf8",
+              stdio: ["ignore", "pipe", "pipe"],
+            }),
+          ),
+        );
+
+      const files = packed.flatMap((entry) => entry.files.map((file) => file.path));
+
+      expect(files).toEqual(
+        expect.arrayContaining([
+          "package.json",
+          "README.md",
+          "LICENSE",
+          "dist/index.js",
+          "dist/index.d.ts",
+          "dist/zod.js",
+          "dist/zod.d.ts",
+        ]),
       );
 
-    const files = packed.flatMap((entry) => entry.files.map((file) => file.path));
-
-    expect(files).toEqual(
-      expect.arrayContaining([
-        "package.json",
-        "README.md",
-        "LICENSE",
-        "dist/index.js",
-        "dist/index.d.ts",
-        "dist/zod.js",
-        "dist/zod.d.ts",
-      ]),
-    );
-
-    for (const file of files) {
-      expect(file).toMatch(/^(?:package\.json|README\.md|LICENSE|dist\/.+\.(?:js|d\.ts))$/);
-      expect(file).not.toMatch(/\.(?:test|spec)\./);
-    }
-  });
+      for (const file of files) {
+        expect(file).toMatch(/^(?:package\.json|README\.md|LICENSE|dist\/.+\.(?:js|d\.ts))$/);
+        expect(file).not.toMatch(/\.(?:test|spec)\./);
+      }
+    },
+    PACK_TIMEOUT_MS,
+  );
 
   it("counts non-blank lines against the 500-line module limit", () => {
     const atLimit = "line\n \t\n".repeat(MAX_MODULE_LINES);

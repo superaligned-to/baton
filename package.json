@@ -45,7 +45,7 @@
     "lint": "pnpm lint:code && pnpm lint:md",
     "lint:code": "biome check .",
     "lint:md": "markdownlint-cli2 \"**/*.md\"",
-    "lint:comments": "./scripts/check-comments",
+    "lint:comments": "ast-grep scan -c .ast-grep/sgconfig.yml --no-ignore hidden",
     "fix": "biome check --write .",
     "test": "vitest run",
     "coverage": "vitest run --coverage",

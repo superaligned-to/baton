@@ -27,7 +27,7 @@ jobs:
           mkdir -p "$HOME/.local/bin"
           mv "$tmp/bin/ast-grep" "$HOME/.local/bin/ast-grep"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - run: ./scripts/check-comments
+      - run: ast-grep scan -c .ast-grep/sgconfig.yml --no-ignore hidden
 
   check:
     runs-on: ubuntu-24.04

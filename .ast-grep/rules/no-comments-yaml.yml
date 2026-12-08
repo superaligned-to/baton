@@ -4,3 +4,5 @@ severity: error
 message: Comments are banned (GEN-CS-001). Move the text into a name, a type, a test, config, or the commit message.
 rule:
   kind: comment
+ignores:
+  - "**/pnpm-lock.yaml"

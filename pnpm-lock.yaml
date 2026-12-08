@@ -20,15 +20,9 @@ importers:
       '@vitest/coverage-v8':
         specifier: 5.0.5
         version: 5.0.5(vitest@5.0.5)
-      jsonc-parser:
-        specifier: 3.3.1
-        version: 3.3.1
       markdownlint-cli2:
         specifier: 0.23.3
         version: 0.23.3
-      rolldown:
-        specifier: 1.2.15
-        version: 1.2.15
       typescript:
         specifier: 7.0.2
         version: 7.0.2
